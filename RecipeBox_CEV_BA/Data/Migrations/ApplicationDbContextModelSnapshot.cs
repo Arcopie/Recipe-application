@@ -245,6 +245,65 @@ namespace RecipeBox_CEV_BA.Data.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.Collection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Name")
+                        .IsUnique()
+                        .HasFilter("[UserId] IS NOT NULL");
+
+                    b.ToTable("Collections");
+                });
+
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.Comment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipeId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Comments");
+                });
+
             modelBuilder.Entity("RecipeBox_CEV_BA.Models.Recipe", b =>
                 {
                     b.Property<int>("ID")
@@ -311,6 +370,42 @@ namespace RecipeBox_CEV_BA.Data.Migrations
                     b.HasIndex("TagId");
 
                     b.ToTable("RecipeTags");
+                });
+
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.RecipeVote", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("VotedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "RecipeId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("RecipeVotes");
+                });
+
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.SavedRecipe", b =>
+                {
+                    b.Property<int>("CollectionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CollectionId", "RecipeId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("SavedRecipes");
                 });
 
             modelBuilder.Entity("RecipeBox_CEV_BA.Models.Tag", b =>
@@ -385,6 +480,34 @@ namespace RecipeBox_CEV_BA.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.Collection", b =>
+                {
+                    b.HasOne("RecipeBox_CEV_BA.Models.ApplicationUser", "User")
+                        .WithMany("Collections")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.Comment", b =>
+                {
+                    b.HasOne("RecipeBox_CEV_BA.Models.Recipe", "Recipe")
+                        .WithMany("Comments")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RecipeBox_CEV_BA.Models.ApplicationUser", "User")
+                        .WithMany("Comments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Recipe");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("RecipeBox_CEV_BA.Models.Recipe", b =>
                 {
                     b.HasOne("RecipeBox_CEV_BA.Models.Category", "Category")
@@ -422,9 +545,53 @@ namespace RecipeBox_CEV_BA.Data.Migrations
                     b.Navigation("Tag");
                 });
 
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.RecipeVote", b =>
+                {
+                    b.HasOne("RecipeBox_CEV_BA.Models.Recipe", "Recipe")
+                        .WithMany("Votes")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RecipeBox_CEV_BA.Models.ApplicationUser", "User")
+                        .WithMany("Votes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Recipe");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.SavedRecipe", b =>
+                {
+                    b.HasOne("RecipeBox_CEV_BA.Models.Collection", "Collection")
+                        .WithMany("SavedRecipes")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RecipeBox_CEV_BA.Models.Recipe", "Recipe")
+                        .WithMany("SavedRecipes")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("Recipe");
+                });
+
             modelBuilder.Entity("RecipeBox_CEV_BA.Models.ApplicationUser", b =>
                 {
+                    b.Navigation("Collections");
+
+                    b.Navigation("Comments");
+
                     b.Navigation("Recipes");
+
+                    b.Navigation("Votes");
                 });
 
             modelBuilder.Entity("RecipeBox_CEV_BA.Models.Category", b =>
@@ -432,9 +599,20 @@ namespace RecipeBox_CEV_BA.Data.Migrations
                     b.Navigation("Recipes");
                 });
 
+            modelBuilder.Entity("RecipeBox_CEV_BA.Models.Collection", b =>
+                {
+                    b.Navigation("SavedRecipes");
+                });
+
             modelBuilder.Entity("RecipeBox_CEV_BA.Models.Recipe", b =>
                 {
+                    b.Navigation("Comments");
+
                     b.Navigation("RecipeTags");
+
+                    b.Navigation("SavedRecipes");
+
+                    b.Navigation("Votes");
                 });
 
             modelBuilder.Entity("RecipeBox_CEV_BA.Models.Tag", b =>
