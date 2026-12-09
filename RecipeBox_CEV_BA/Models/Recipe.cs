@@ -3,18 +3,19 @@ using System.ComponentModel.DataAnnotations;
 
 
 namespace RecipeBox_CEV_BA.Models;
+
 public class Recipe
 {
     [Key]
     public int ID { get; set; }
 
     [Required(ErrorMessage = "Titlul este obligatoriu")]
-    [StringLength(100, ErrorMessage ="Titlul nu poate avea mai mult de 100 de caractere")]
+    [StringLength(100, ErrorMessage = "Titlul nu poate avea mai mult de 100 de caractere")]
     [MinLength(3, ErrorMessage = "Titlul trebuie sa aiba cel putin 3 caractere")]
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Descrierea este obligatorie")]
-    public string Description {  get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Lista de ingrediente este obligatorie")]
     public string Ingredients { get; set; } = string.Empty;
@@ -25,13 +26,13 @@ public class Recipe
 
     [Required(ErrorMessage = "Numarul de portii este obligatoriu")]
     [Range(1, 100, ErrorMessage = "Numarul de portii trebuie sa fie intre 1 si 100")]
-    public int? Servings { get; set;  }
+    public int? Servings { get; set; }
 
     [StringLength(260)]
-    public string? ImagePath { get; set;  }
+    public string? ImagePath { get; set; }
 
     [StringLength(500)]
-    public string? VideoUrl {  get; set; }
+    public string? VideoUrl { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
@@ -46,5 +47,9 @@ public class Recipe
 
     public virtual ICollection<RecipeTag> RecipeTags { get; set; } = new List<RecipeTag>();
 
-}
+    public virtual ICollection<RecipeVote> Votes { get; set; } = new List<RecipeVote>();
 
+    public virtual ICollection<Comment> Comments { get; set; } = new List<Comment>();
+
+    public virtual ICollection<SavedRecipe> SavedRecipes { get; set; } = new List<SavedRecipe>();
+}
