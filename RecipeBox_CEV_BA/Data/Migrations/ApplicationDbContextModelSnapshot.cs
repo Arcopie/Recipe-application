@@ -164,6 +164,10 @@ namespace RecipeBox_CEV_BA.Data.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("About")
+                        .HasMaxLength(640)
+                        .HasColumnType("nvarchar(640)");
+
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
@@ -177,6 +181,16 @@ namespace RecipeBox_CEV_BA.Data.Migrations
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
@@ -200,6 +214,10 @@ namespace RecipeBox_CEV_BA.Data.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("ProfileImage")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
