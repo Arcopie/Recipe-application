@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox_CEV_BA.Data;
 using RecipeBox_CEV_BA.Models;
+using RecipeBox_CEV_BA.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
@@ -49,6 +52,7 @@ else
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseStaticFiles();
 
 app.UseAuthorization();
 
