@@ -45,10 +45,12 @@ else
 
 app.UseHttpsRedirection();
 app.UseRouting();
-
+//loing logout register
+app.UseAuthentication(); // citeste si valideaza cookie-ul de autentificare
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.UseStaticFiles();// citeste discul in timp real si trimite fisierele statice catre browser
 
 app.MapControllerRoute(
     name: "default",
