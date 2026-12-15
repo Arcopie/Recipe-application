@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox_CEV_BA.Data;
 using RecipeBox_CEV_BA.Models;
+using RecipeBox_CEV_BA.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,7 +30,13 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    SeedData.Initialize(scope.ServiceProvider);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -44,13 +51,14 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();// citeste discul in timp real si trimite fisierele statice catre browser
 app.UseRouting();
 //loing logout register
 app.UseAuthentication(); // citeste si valideaza cookie-ul de autentificare
 app.UseAuthorization();
 
 app.MapStaticAssets();
-app.UseStaticFiles();// citeste discul in timp real si trimite fisierele statice catre browser
+
 
 app.MapControllerRoute(
     name: "default",
