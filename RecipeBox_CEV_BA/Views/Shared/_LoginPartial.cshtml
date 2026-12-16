@@ -7,8 +7,8 @@
     @if (SignInManager.IsSignedIn(User))
     {
         var currentUser = await UserManager.GetUserAsync(User);
-        var displayName = !string.IsNullOrWhiteSpace(currentUser?.FirstName)
-            ? currentUser.FirstName
+        var displayName = !string.IsNullOrWhiteSpace(currentUser?.UserName)
+            ? currentUser.UserName
             : User.Identity?.Name;
 
         <li class="nav-item">
