@@ -51,12 +51,14 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();// citeste discul in timp real si trimite fisierele statice catre browser
 app.UseRouting();
-app.UseStaticFiles();
-
+//loing logout register
+app.UseAuthentication(); // citeste si valideaza cookie-ul de autentificare
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
 
 app.MapControllerRoute(
     name: "default",
