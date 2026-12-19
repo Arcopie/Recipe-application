@@ -6,7 +6,7 @@ Proiect realizat pentru laboratorul **Dezvoltarea Aplicatiilor Web** (Proiectul 
 
 | | |
 |---|---|
-| **Echipa** | Ciurea Eduard-Vlad - Dev 1, Birghilescu Alexandru - Dev 2 |
+| **Echipa** | Ciurea Eduard-Vlad - Dev 1 (branch `vlad`), Birghilescu Alexandru - Dev 2 (branch `alex`) |
 | **Board Trello** | https://trello.com/b/fQyy0efX/recipe-box |
 | **Stadiu** | Sprint 1 finalizat, Sprint 2 in lucru |
 
@@ -22,7 +22,6 @@ Proiect realizat pentru laboratorul **Dezvoltarea Aplicatiilor Web** (Proiectul 
 6. [Organizarea pe sprinturi](#6-organizarea-pe-sprinturi)
 7. [Sprint 1](#7-sprint-1)
 8. [Continuare](#8-continuare)
-9. [Documentatie suplimentara](#9-documentatie-suplimentara)
 
 ---
 
@@ -84,11 +83,12 @@ Recipe Box permite:
 ### Reguli de lucru in echipa
 
 - **Branch-uri:**
-  - `main` contine versiunile stabile;
-  - `develop` aduna functionalitatile terminate;
-  - fiecare task se face pe un branch `feature/...`.
-- **Pull request:** fiecare task intra in `develop` printr-un PR, iar cardul trece apoi in TESTING.
-- **Migratii pe rand:** migratiile se fac de un singur developer o data, dupa `git pull`. Folderul `Migrations` se pune mereu in commit, inclusiv snapshot-ul.
+  - `main` este singurul branch comun si contine codul integrat al echipei;
+  - fiecare developer lucreaza pe branch-ul lui personal: `vlad` (Dev 1) si `alex` (Dev 2);
+  - la nevoie se creeaza branch-uri temporare, pentru testare sau pentru rezolvarea unui bug.
+- **Pull request:** modificarile ajung in `main` doar prin pull request, aprobat de celalalt developer.
+- **Preluarea modificarilor celuilalt:** prin merge din `main` in branch-ul personal sau, daca modificarile nu au ajuns inca in `main`, prin merge direct din branch-ul celuilalt.
+- **Migratii pe rand:** migratiile se fac de un singur developer o data. Inainte de `Add-Migration`, branch-ul personal se aduce la zi cu `main` (si, daca e cazul, cu branch-ul celuilalt). Folderul `Migrations` se pune mereu in commit, inclusiv snapshot-ul.
 - **Fara diacritice** in cod si in datele din seed. Asa cautarea nu e afectata de diferenta dintre "a" si "ă".
 
 ---
@@ -137,8 +137,7 @@ RecipeBox_CEV_BA/
 ├── Areas/Identity/Pages/Account/   Register, Login, Logout personalizate
 └── wwwroot/
     ├── css/, js/
-    ├── uploads/                    fisiere incarcate de utilizatori (ignorat de Git)
-    └── images/profiles/            imagini de profil
+    └── uploads/                    fisiere incarcate de utilizatori: images, videos, profiles (ignorat de Git)
 ```
 
 ---
@@ -243,7 +242,7 @@ La finalul fiecarui sprint se documenteaza in raport:
 
   | Metoda | Ce face |
   |---|---|
-  | `Validate` | verifica extensia si dimensiunea fisierului |
+  | `Validate` | verifica extensia, tipul MIME, dimensiunea si continutul fisierului |
   | `SaveAsync` | salveaza fisierul cu un nume unic (`Guid`) si intoarce calea pentru baza de date |
   | `Delete` | sterge fisierul; ignora caile din afara folderului `uploads` si link-urile externe |
 
@@ -251,8 +250,12 @@ La finalul fiecarui sprint se documenteaza in raport:
 
   | Tip | Extensii | Maxim | Folder |
   |---|---|---|---|
-  | Imagine | .jpg .jpeg .png .gif .webp | 10 MB | `wwwroot/uploads/images` |
+  | Imagine (retete) | .jpg .jpeg .png .gif .webp | 10 MB | `wwwroot/uploads/images` |
   | Video | .mp4 .webm | 50 MB | `wwwroot/uploads/videos` |
+  | Imagine de profil | .jpg .jpeg .png .webp | 2 MB | `wwwroot/uploads/profiles` |
+
+- Verificarea continutului: primii octeti ai fisierului trebuie sa corespunda formatului indicat de extensie (de exemplu `FF D8 FF` pentru JPEG). Un fisier redenumit (un `.txt` salvat ca `.jpg`) este respins.
+- Toate fisierele incarcate in aplicatie, inclusiv imaginea de profil de la inregistrare, trec prin acest serviciu.
 
 - Controllerele depind doar de interfata. Stocarea poate fi mutata ulterior (de exemplu, in cloud) fara modificari in controllere.
 - Folderul `uploads` este exclus din Git.
@@ -262,7 +265,7 @@ La finalul fiecarui sprint se documenteaza in raport:
 **D2-01 - Initializare proiect si repository Git**
 
 - Solutia ASP.NET Core MVC pe .NET 10, cu EF Core si SQL Server.
-- `.gitignore` si structura de branch-uri `main` / `develop` / `feature`.
+- `.gitignore` si structura de branch-uri: `main` ca branch comun si branch-urile personale `vlad` si `alex`.
 
 **D2-02 - Board Trello, etichete si Definition of Done**
 
@@ -275,7 +278,7 @@ La finalul fiecarui sprint se documenteaza in raport:
 - **Inregistrare** (`Register`):
   - validari pentru nume, username, email si parola;
   - username-ul nu poate contine `@` sau spatii, ca sa se poata distinge de email la autentificare;
-  - imagine de profil optionala, cu verificarea extensiei, a tipului MIME si a dimensiunii (maxim 2 MB). Imaginea se salveaza pe disc doar dupa crearea reusita a contului;
+  - imagine de profil optionala, validata si salvata prin `IFileStorageService` (tipul `ProfileImage`: maxim 2 MB, .jpg .jpeg .png .webp). Daca crearea contului esueaza, imaginea este stearsa, deci nu raman fisiere orfane;
   - confirmarea contului prin email inainte de prima autentificare.
 - **Autentificare** (`Login`):
   - cu email sau cu username;
@@ -298,7 +301,7 @@ La finalul fiecarui sprint se documenteaza in raport:
 - Blocarea contului dupa incercari esuate de autentificare.
 - Fisierele incarcate:
   - primesc nume generate de server;
-  - sunt validate dupa extensie si dimensiune;
+  - sunt validate dupa extensie, tip MIME, dimensiune si continut;
   - nu pot fi scrise sau sterse in afara folderelor dedicate.
 
 ---
@@ -345,12 +348,3 @@ Descrierea lor va fi adaugata la finalul fiecarui sprint. Lista completa a task-
 | R7 Cautare | Sprint 4 |
 | R8 Componenta AI | tag-uri si categorii initiale gata; implementare in Sprint 4 |
 | R9 Administrare | Sprint 3 |
-
----
-
-## 9. Documentatie suplimentara
-
-Detaliile tehnice ale Sprintului 1 se afla in folderul `docs/`:
-
-- [Sprint 1 - Dev 1: model de date, seed, stocare media](docs/Sprint1_Dev1_Rezumat.md)
-- [Sprint 1 - Dev 2: ApplicationUser si autentificare](docs/Sprint1_Dev2_Identity.md)
