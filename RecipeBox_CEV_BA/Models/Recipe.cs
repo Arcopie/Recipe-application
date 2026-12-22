@@ -7,7 +7,7 @@ namespace RecipeBox_CEV_BA.Models;
 public class Recipe
 {
     [Key]
-    public int ID { get; set; }
+    public int Id { get; set; }
 
     [Required(ErrorMessage = "Titlul este obligatoriu")]
     [StringLength(100, ErrorMessage = "Titlul nu poate avea mai mult de 100 de caractere")]

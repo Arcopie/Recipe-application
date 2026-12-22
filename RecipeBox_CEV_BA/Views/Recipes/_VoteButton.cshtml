@@ -1,0 +1,6 @@
+﻿@model RecipeBox_CEV_BA.ViewModels.RecipeDetailsViewModel
+
+<div class="d-flex align-items-center gap-2 my-4">
+    <span class="fs-5 text-danger">&hearts;</span>
+    <span>@Model.VoteCount @(Model.VoteCount == 1 ? "vot" : "voturi")</span>
+</div>

@@ -1,5 +1,5 @@
-using Microsoft.AspNetCore.Identity;    
-
+using Microsoft.AspNetCore.Identity;
+using Ganss.Xss;
 using Microsoft.EntityFrameworkCore;
 using RecipeBox_CEV_BA.Data;
 using RecipeBox_CEV_BA.Models;
@@ -31,6 +31,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+builder.Services.AddSingleton<IHtmlSanitizer>(_ => HtmlSanitizerFactory.Create());
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())

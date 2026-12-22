@@ -11,23 +11,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using RecipeBox_CEV_BA.Models;
+using RecipeBox_CEV_BA.Services;
 
 namespace RecipeBox_CEV_BA.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
     public class RegisterModel : PageModel
     {
-        private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
-        private static readonly string[] AllowedContentTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-        private const long MaxFileSizeBytes = 2 * 1024 * 1024; // 2 MB
-
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IUserStore<ApplicationUser> _userStore;
         private readonly IUserEmailStore<ApplicationUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
         private readonly IEmailSender _emailSender;
-        private readonly IWebHostEnvironment _environment;
+        private readonly IFileStorageService _storage;
 
         public RegisterModel(
             UserManager<ApplicationUser> userManager,
@@ -35,7 +32,7 @@ namespace RecipeBox_CEV_BA.Areas.Identity.Pages.Account
             SignInManager<ApplicationUser> signInManager,
             ILogger<RegisterModel> logger,
             IEmailSender emailSender,
-            IWebHostEnvironment environment)
+            IFileStorageService storage)
         {
             _userManager = userManager;
             _userStore = userStore;
@@ -43,7 +40,7 @@ namespace RecipeBox_CEV_BA.Areas.Identity.Pages.Account
             _signInManager = signInManager;
             _logger = logger;
             _emailSender = emailSender;
-            _environment = environment;
+            _storage = storage;
         }
 
         [BindProperty]
@@ -112,96 +109,82 @@ namespace RecipeBox_CEV_BA.Areas.Identity.Pages.Account
             ReturnUrl = returnUrl;
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
 
-            string? generatedFileName = null;
-
             if (Input.ProfileImageFile is not null)
             {
-                if (Input.ProfileImageFile.Length == 0)
+                var imageError = _storage.Validate(Input.ProfileImageFile, MediaType.ProfileImage);
+                if (imageError is not null)
                 {
-                    ModelState.AddModelError("Input.ProfileImageFile", "The uploaded image file is empty.");
-                }
-                else if (Input.ProfileImageFile.Length > MaxFileSizeBytes)
-                {
-                    ModelState.AddModelError("Input.ProfileImageFile", "Profile image must be 2 MB or smaller.");
-                }
-                else
-                {
-                    var extension = Path.GetExtension(Input.ProfileImageFile.FileName).ToLowerInvariant();
-                    var contentType = Input.ProfileImageFile.ContentType.ToLowerInvariant();
-
-                    if (!AllowedExtensions.Contains(extension) || !AllowedContentTypes.Contains(contentType))
-                    {
-                        ModelState.AddModelError("Input.ProfileImageFile", "Only JPG, JPEG, PNG, and WEBP image files are allowed.");
-                    }
-                    else
-                    {
-                        generatedFileName = $"{Guid.NewGuid()}{extension}";
-                    }
+                    ModelState.AddModelError("Input.ProfileImageFile", imageError);
                 }
             }
 
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                var user = CreateUser();
+                return Page();
+            }
 
-                user.FirstName = Input.FirstName.Trim();
-                user.LastName = Input.LastName.Trim();
-                user.About = string.IsNullOrWhiteSpace(Input.About) ? null : Input.About.Trim();
-                user.ProfileImage = generatedFileName is not null
-                    ? $"/images/profiles/{generatedFileName}"
-                    : null;
+            string? profileImagePath = null;
+            if (Input.ProfileImageFile is not null)
+            {
+                profileImagePath = await _storage.SaveAsync(Input.ProfileImageFile, MediaType.ProfileImage);
+            }
 
-                await _userStore.SetUserNameAsync(user, Input.UserName.Trim(), CancellationToken.None);
-                await _emailStore.SetEmailAsync(user, Input.Email.Trim(), CancellationToken.None);
+            var user = CreateUser();
 
-                var result = await _userManager.CreateAsync(user, Input.Password);
+            user.FirstName = Input.FirstName.Trim();
+            user.LastName = Input.LastName.Trim();
+            user.About = string.IsNullOrWhiteSpace(Input.About) ? null : Input.About.Trim();
+            user.ProfileImage = profileImagePath;
 
-                if (result.Succeeded)
-                {
-                    if (Input.ProfileImageFile is not null && generatedFileName is not null)
-                    {
-                        var uploadsFolder = Path.Combine(_environment.WebRootPath, "images", "profiles");
-                        Directory.CreateDirectory(uploadsFolder);
+            await _userStore.SetUserNameAsync(user, Input.UserName.Trim(), CancellationToken.None);
+            await _emailStore.SetEmailAsync(user, Input.Email.Trim(), CancellationToken.None);
 
-                        var filePath = Path.Combine(uploadsFolder, generatedFileName);
-                        await using var fileStream = new FileStream(filePath, FileMode.Create);
-                        await Input.ProfileImageFile.CopyToAsync(fileStream);
-                    }
+            IdentityResult result;
+            try
+            {
+                result = await _userManager.CreateAsync(user, Input.Password);
+            }
+            catch
+            {
+                _storage.Delete(profileImagePath);
+                throw;
+            }
 
-                    _logger.LogInformation("User created a new account with password.");
-
-                    var userId = await _userManager.GetUserIdAsync(user);
-                    var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                    code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                    var callbackUrl = Url.Page(
-                        "/Account/ConfirmEmail",
-                        pageHandler: null,
-                        values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
-                        protocol: Request.Scheme);
-
-                    await _emailSender.SendEmailAsync(
-                        user.Email!,
-                        "Confirm your email",
-                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
-
-                    if (_userManager.Options.SignIn.RequireConfirmedAccount)
-                    {
-                        return RedirectToPage("RegisterConfirmation", new { email = user.Email, returnUrl = returnUrl });
-                    }
-                    else
-                    {
-                        await _signInManager.SignInAsync(user, isPersistent: false);
-                        return LocalRedirect(returnUrl);
-                    }
-                }
+            if (!result.Succeeded)
+            {
+                _storage.Delete(profileImagePath);
 
                 foreach (var error in result.Errors)
                 {
                     ModelState.AddModelError(string.Empty, error.Description);
                 }
+
+                return Page();
             }
 
-            return Page();
+            _logger.LogInformation("User created a new account with password.");
+
+            var userId = await _userManager.GetUserIdAsync(user);
+            var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+            var callbackUrl = Url.Page(
+                "/Account/ConfirmEmail",
+                pageHandler: null,
+                values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
+                protocol: Request.Scheme);
+
+            await _emailSender.SendEmailAsync(
+                user.Email!,
+                "Confirm your email",
+                $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl!)}'>clicking here</a>.");
+
+            if (_userManager.Options.SignIn.RequireConfirmedAccount)
+            {
+                return RedirectToPage("RegisterConfirmation", new { email = user.Email, returnUrl = returnUrl });
+            }
+
+            await _signInManager.SignInAsync(user, isPersistent: false);
+            return LocalRedirect(returnUrl);
         }
 
         private ApplicationUser CreateUser()

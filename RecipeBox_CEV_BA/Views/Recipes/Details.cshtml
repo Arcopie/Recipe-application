@@ -1,0 +1,86 @@
+﻿@model RecipeBox_CEV_BA.ViewModels.RecipeDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <article>
+            <h1 class="mb-2">@Model.Title</h1>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3 text-body-secondary">
+                @if (!string.IsNullOrEmpty(Model.AuthorId) && !string.IsNullOrEmpty(Model.AuthorUserName))
+                {
+                    <span>
+                        de
+                        <a asp-controller="Profiles" asp-action="Details" asp-route-id="@Model.AuthorId"
+                           class="fw-semibold text-decoration-none">@Model.AuthorUserName</a>
+                        @if (!string.IsNullOrEmpty(Model.AuthorFullName))
+                        {
+                            <small class="text-body-secondary ms-1">@Model.AuthorFullName</small>
+                        }
+                    </span>
+                }
+                else
+                {
+                    <span>Autor necunoscut</span>
+                }
+
+                <span>&middot;</span>
+                <span>@Model.CreatedAt.ToString("dd.MM.yyyy")</span>
+
+                @if (!string.IsNullOrEmpty(Model.CategoryName))
+                {
+                    <span class="badge text-bg-primary">@Model.CategoryName</span>
+                }
+            </div>
+
+            @if (Model.Tags.Count > 0)
+            {
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @foreach (var tag in Model.Tags)
+                    {
+                        <span class="badge rounded-pill text-bg-light border">#@tag</span>
+                    }
+                </div>
+            }
+
+            <div class="d-flex gap-5 mb-4">
+                <div>
+                    <div class="small text-body-secondary">Timp de preparare</div>
+                    <div class="fs-5 fw-semibold">@Model.PrepTimeMinutes min</div>
+                </div>
+                <div>
+                    <div class="small text-body-secondary">Portii</div>
+                    <div class="fs-5 fw-semibold">@Model.Servings</div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.ImagePath))
+            {
+                <img src="@Model.ImagePath" alt="@Model.Title" class="img-fluid rounded mb-4" />
+            }
+
+            <section class="mb-4">
+                <h4>Ingrediente</h4>
+                <partial name="_IngredientsList" model="Model.Ingredients" />
+            </section>
+
+            <section class="mb-4">
+                <h4>Mod de preparare</h4>
+                <div class="recipe-description">
+                    @Html.Raw(Model.Description)
+                </div>
+            </section>
+
+            <partial name="_VoteButton" model="Model" />
+
+            <partial name="_Comments" model="Model.Id" />
+
+            <div class="mt-4">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Inapoi la retete</a>
+            </div>
+        </article>
+    </div>
+</div>
