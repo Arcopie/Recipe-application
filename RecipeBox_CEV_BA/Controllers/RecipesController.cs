@@ -30,6 +30,49 @@ public class RecipesController : Controller
         _sanitizer = sanitizer;
     }
 
+    [AllowAnonymous]
+    public async Task<IActionResult> Details(int id)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+
+        var model = await db.Recipes
+            .AsNoTracking()
+            .Where(r => r.Id == id)
+            .Select(r => new RecipeDetailsViewModel
+            {
+                Id = r.Id,
+                Title = r.Title,
+                Description = r.Description,
+                Ingredients = r.Ingredients,
+                PrepTimeMinutes = r.PrepTimeMinutes ?? 0,
+                Servings = r.Servings ?? 0,
+                CreatedAt = r.CreatedAt,
+                ImagePath = r.ImagePath,
+                VideoUrl = r.VideoUrl,
+                CategoryName = r.Category != null ? r.Category.Name : string.Empty,
+                AuthorId = r.UserId,
+                AuthorUserName = r.User != null ? r.User.UserName : null,
+                AuthorFirstName = r.User != null ? r.User.FirstName : null,
+                AuthorLastName = r.User != null ? r.User.LastName : null,
+                Tags = r.RecipeTags
+                    .Select(rt => rt.Tag!.Name)
+                    .OrderBy(name => name)
+                    .ToList(),
+                VoteCount = r.Votes.Count(),
+                IsOwner = currentUserId != null && r.UserId == currentUserId
+            })
+            .FirstOrDefaultAsync();
+
+        if (model == null)
+        {
+            return NotFound();
+        }
+
+        model.Description = _sanitizer.Sanitize(model.Description);
+
+        return View(model);
+    }
+
     [Authorize]
     public async Task<IActionResult> New()
     {
@@ -78,7 +121,7 @@ public class RecipesController : Controller
         TempData["message"] = "Reteta a fost adaugata";
         TempData["messageType"] = "alert-success";
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Details", new { id = recipe.Id });
     }
 
     private void SanitizeDescription(RecipeFormViewModel model)
