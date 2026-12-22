@@ -1,0 +1,117 @@
+﻿using System.Net;
+using System.Text.RegularExpressions;
+using Ganss.Xss;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using RecipeBox_CEV_BA.Data;
+using RecipeBox_CEV_BA.Helpers;
+using RecipeBox_CEV_BA.Models;
+using RecipeBox_CEV_BA.ViewModels;
+
+namespace RecipeBox_CEV_BA.Controllers;
+
+public class RecipesController : Controller
+{
+    private readonly ApplicationDbContext db;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IHtmlSanitizer _sanitizer;
+
+    public RecipesController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        IHtmlSanitizer sanitizer)
+    {
+        db = context;
+        _userManager = userManager;
+        _sanitizer = sanitizer;
+    }
+
+    [Authorize]
+    public async Task<IActionResult> New()
+    {
+        var model = new RecipeFormViewModel
+        {
+            Categories = await GetAllCategories()
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> New(RecipeFormViewModel model)
+    {
+        SanitizeDescription(model);
+
+        if (model.CategoryId.HasValue
+            && !await db.Categories.AnyAsync(c => c.Id == model.CategoryId.Value))
+        {
+            ModelState.AddModelError(nameof(RecipeFormViewModel.CategoryId), "Categoria selectata nu exista");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            model.Categories = await GetAllCategories();
+            return View(model);
+        }
+
+        var recipe = new Recipe
+        {
+            Title = model.Title.Trim(),
+            Description = model.Description,
+            Ingredients = IngredientsHelper.Normalize(model.Ingredients),
+            PrepTimeMinutes = model.PrepTimeMinutes,
+            Servings = model.Servings,
+            CategoryId = model.CategoryId,
+            UserId = _userManager.GetUserId(User),
+            CreatedAt = DateTime.Now
+        };
+
+        db.Recipes.Add(recipe);
+        await db.SaveChangesAsync();
+
+        TempData["message"] = "Reteta a fost adaugata";
+        TempData["messageType"] = "alert-success";
+
+        return RedirectToAction("Index", "Home");
+    }
+
+    private void SanitizeDescription(RecipeFormViewModel model)
+    {
+        var key = nameof(RecipeFormViewModel.Description);
+
+        model.Description = _sanitizer.Sanitize(model.Description ?? string.Empty);
+        ModelState.SetModelValue(key, model.Description, model.Description);
+
+        if (ModelState.GetValidationState(key) != ModelValidationState.Invalid
+            && !HasVisibleText(model.Description))
+        {
+            ModelState.AddModelError(key, "Descrierea este obligatorie");
+        }
+    }
+
+    private static bool HasVisibleText(string html)
+    {
+        var text = Regex.Replace(html, "<[^>]*>", " ");
+        text = WebUtility.HtmlDecode(text);
+        return !string.IsNullOrWhiteSpace(text);
+    }
+
+    private async Task<IEnumerable<SelectListItem>> GetAllCategories()
+    {
+        return await db.Categories
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new SelectListItem
+            {
+                Value = c.Id.ToString(),
+                Text = c.Name
+            })
+            .ToListAsync();
+    }
+}
