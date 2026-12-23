@@ -1,0 +1,23 @@
+﻿@model RecipeBox_CEV_BA.ViewModels.RecipeFormViewModel
+
+@{
+    ViewData["Title"] = "Editeaza reteta";
+    var recipeId = ViewContext.RouteData.Values["id"];
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/summernote@0.9.1/dist/summernote-lite.min.css" />
+
+<h2 class="mb-4">Editeaza reteta</h2>
+
+<form asp-action="Edit" asp-route-id="@recipeId" method="post">
+    <partial name="_RecipeForm" model="Model" />
+
+    <button type="submit" class="btn btn-primary">Salveaza modificarile</button>
+    <a asp-action="Details" asp-route-id="@recipeId" class="btn btn-outline-secondary">Renunta</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://cdn.jsdelivr.net/npm/summernote@0.9.1/dist/summernote-lite.min.js"></script>
+    <script src="~/js/Summernote.js" asp-append-version="true"></script>
+}

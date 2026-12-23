@@ -36,6 +36,15 @@
                 }
             </div>
 
+            @if (Model.IsOwner)
+            {
+                <div class="d-flex gap-2 mb-3">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">Editeaza</a>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal" data-bs-target="#deleteRecipeModal">Sterge</button>
+                </div>
+            }
+
             @if (Model.Tags.Count > 0)
             {
                 <div class="d-flex flex-wrap gap-2 mb-3">
@@ -84,3 +93,27 @@
         </article>
     </div>
 </div>
+
+@if (Model.IsOwner)
+{
+    <div class="modal fade" id="deleteRecipeModal" tabindex="-1" aria-labelledby="deleteRecipeTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteRecipeTitle">Stergi reteta?</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Inchide"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Reteta <strong>@Model.Title</strong> va fi stearsa definitiv, impreuna cu voturile si comentariile ei.</p>
+                    <p class="mb-0">Actiunea nu poate fi anulata.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Renunta</button>
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-danger">Sterge definitiv</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeBox_CEV_BA.Data;
 using RecipeBox_CEV_BA.Helpers;
 using RecipeBox_CEV_BA.Models;
+using RecipeBox_CEV_BA.Services;
 using RecipeBox_CEV_BA.ViewModels;
 
 namespace RecipeBox_CEV_BA.Controllers;
@@ -19,15 +20,18 @@ public class RecipesController : Controller
     private readonly ApplicationDbContext db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IHtmlSanitizer _sanitizer;
+    private readonly IFileStorageService _storage;
 
     public RecipesController(
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
-        IHtmlSanitizer sanitizer)
+        IHtmlSanitizer sanitizer,
+        IFileStorageService storage)
     {
         db = context;
         _userManager = userManager;
         _sanitizer = sanitizer;
+        _storage = storage;
     }
 
     [AllowAnonymous]
@@ -91,11 +95,7 @@ public class RecipesController : Controller
     {
         SanitizeDescription(model);
 
-        if (model.CategoryId.HasValue
-            && !await db.Categories.AnyAsync(c => c.Id == model.CategoryId.Value))
-        {
-            ModelState.AddModelError(nameof(RecipeFormViewModel.CategoryId), "Categoria selectata nu exista");
-        }
+        await ValidateCategory(model);
 
         if (!ModelState.IsValid)
         {
@@ -122,6 +122,122 @@ public class RecipesController : Controller
         TempData["messageType"] = "alert-success";
 
         return RedirectToAction("Details", new { id = recipe.Id });
+    }
+
+    [Authorize]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var recipe = await db.Recipes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        if (recipe == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsOwner(recipe))
+        {
+            return Forbid();
+        }
+
+        var model = new RecipeFormViewModel
+        {
+            Title = recipe.Title,
+            Description = _sanitizer.Sanitize(recipe.Description),
+            Ingredients = recipe.Ingredients,
+            PrepTimeMinutes = recipe.PrepTimeMinutes,
+            Servings = recipe.Servings,
+            CategoryId = recipe.CategoryId,
+            Categories = await GetAllCategories()
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, RecipeFormViewModel model)
+    {
+        var recipe = await db.Recipes.FirstOrDefaultAsync(r => r.Id == id);
+
+        if (recipe == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsOwner(recipe))
+        {
+            return Forbid();
+        }
+
+        SanitizeDescription(model);
+        await ValidateCategory(model);
+
+        if (!ModelState.IsValid)
+        {
+            model.Categories = await GetAllCategories();
+            return View(model);
+        }
+
+        recipe.Title = model.Title.Trim();
+        recipe.Description = model.Description;
+        recipe.Ingredients = IngredientsHelper.Normalize(model.Ingredients);
+        recipe.PrepTimeMinutes = model.PrepTimeMinutes;
+        recipe.Servings = model.Servings;
+        recipe.CategoryId = model.CategoryId;
+
+        await db.SaveChangesAsync();
+
+        TempData["message"] = "Reteta a fost modificata";
+        TempData["messageType"] = "alert-success";
+
+        return RedirectToAction("Details", new { id = recipe.Id });
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var recipe = await db.Recipes.FirstOrDefaultAsync(r => r.Id == id);
+
+        if (recipe == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsOwner(recipe))
+        {
+            return Forbid();
+        }
+
+        db.Recipes.Remove(recipe);
+        await db.SaveChangesAsync();
+
+        _storage.Delete(recipe.ImagePath);
+        _storage.Delete(recipe.VideoUrl);
+
+        TempData["message"] = "Reteta a fost stearsa";
+        TempData["messageType"] = "alert-success";
+
+        return RedirectToAction("Index", "Home");
+    }
+
+    private bool IsOwner(Recipe recipe)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        return currentUserId != null && recipe.UserId == currentUserId;
+    }
+
+    private async Task ValidateCategory(RecipeFormViewModel model)
+    {
+        if (model.CategoryId.HasValue
+            && !await db.Categories.AnyAsync(c => c.Id == model.CategoryId.Value))
+        {
+            ModelState.AddModelError(nameof(RecipeFormViewModel.CategoryId), "Categoria selectata nu exista");
+        }
     }
 
     private void SanitizeDescription(RecipeFormViewModel model)

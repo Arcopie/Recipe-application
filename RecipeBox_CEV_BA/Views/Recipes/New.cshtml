@@ -9,49 +9,7 @@
 <h2 class="mb-4">Adauga o reteta noua</h2>
 
 <form asp-action="New" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-    <div class="mb-3">
-        <label asp-for="Title" class="form-label">Titlu</label>
-        <input asp-for="Title" class="form-control" />
-        <span asp-validation-for="Title" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Description" class="form-label">Mod de preparare</label>
-        <textarea asp-for="Description" class="form-control summernote"></textarea>
-        <span asp-validation-for="Description" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Ingredients" class="form-label">Ingrediente</label>
-        <textarea asp-for="Ingredients" class="form-control" rows="6"
-                  placeholder="200 g faina&#10;2 oua&#10;100 ml lapte"></textarea>
-        <div class="form-text">Scrie un ingredient pe fiecare rand.</div>
-        <span asp-validation-for="Ingredients" class="text-danger"></span>
-    </div>
-
-    <div class="row">
-        <div class="col-md-4 mb-3">
-            <label asp-for="PrepTimeMinutes" class="form-label">Timp de preparare (minute)</label>
-            <input asp-for="PrepTimeMinutes" class="form-control" min="1" max="1440" />
-            <span asp-validation-for="PrepTimeMinutes" class="text-danger"></span>
-        </div>
-
-        <div class="col-md-4 mb-3">
-            <label asp-for="Servings" class="form-label">Numar de portii</label>
-            <input asp-for="Servings" class="form-control" min="1" max="100" />
-            <span asp-validation-for="Servings" class="text-danger"></span>
-        </div>
-
-        <div class="col-md-4 mb-3">
-            <label asp-for="CategoryId" class="form-label">Categorie</label>
-            <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
-                <option value="">-- Alege categoria --</option>
-            </select>
-            <span asp-validation-for="CategoryId" class="text-danger"></span>
-        </div>
-    </div>
+    <partial name="_RecipeForm" model="Model" />
 
     <button type="submit" class="btn btn-primary">Salveaza reteta</button>
     <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Renunta</a>
