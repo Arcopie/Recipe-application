@@ -8,7 +8,7 @@
 
 <h2 class="mb-4">Adauga o reteta noua</h2>
 
-<form asp-action="New" method="post">
+<form asp-action="New" method="post" enctype="multipart/form-data">
     <partial name="_RecipeForm" model="Model" />
 
     <button type="submit" class="btn btn-primary">Salveaza reteta</button>
@@ -19,4 +19,5 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="https://cdn.jsdelivr.net/npm/summernote@0.9.1/dist/summernote-lite.min.js"></script>
     <script src="~/js/Summernote.js" asp-append-version="true"></script>
+    <script src="~/js/recipe-image.js" asp-append-version="true"></script>
 }

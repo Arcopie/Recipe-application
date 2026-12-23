@@ -96,12 +96,15 @@ public class RecipesController : Controller
         SanitizeDescription(model);
 
         await ValidateCategory(model);
+        ValidateImage(model);
 
         if (!ModelState.IsValid)
         {
             model.Categories = await GetAllCategories();
             return View(model);
         }
+
+        var imagePath = await SaveImage(model);
 
         var recipe = new Recipe
         {
@@ -111,12 +114,13 @@ public class RecipesController : Controller
             PrepTimeMinutes = model.PrepTimeMinutes,
             Servings = model.Servings,
             CategoryId = model.CategoryId,
+            ImagePath = imagePath,
             UserId = _userManager.GetUserId(User),
             CreatedAt = DateTime.Now
         };
 
         db.Recipes.Add(recipe);
-        await db.SaveChangesAsync();
+        await SaveChangesOrDeleteFile(imagePath);
 
         TempData["message"] = "Reteta a fost adaugata";
         TempData["messageType"] = "alert-success";
@@ -149,6 +153,7 @@ public class RecipesController : Controller
             PrepTimeMinutes = recipe.PrepTimeMinutes,
             Servings = recipe.Servings,
             CategoryId = recipe.CategoryId,
+            CurrentImagePath = recipe.ImagePath,
             Categories = await GetAllCategories()
         };
 
@@ -174,10 +179,12 @@ public class RecipesController : Controller
 
         SanitizeDescription(model);
         await ValidateCategory(model);
+        ValidateImage(model);
 
         if (!ModelState.IsValid)
         {
             model.Categories = await GetAllCategories();
+            model.CurrentImagePath = recipe.ImagePath;
             return View(model);
         }
 
@@ -188,7 +195,20 @@ public class RecipesController : Controller
         recipe.Servings = model.Servings;
         recipe.CategoryId = model.CategoryId;
 
-        await db.SaveChangesAsync();
+        var oldImagePath = recipe.ImagePath;
+        var newImagePath = await SaveImage(model);
+
+        if (newImagePath != null || model.RemoveImage)
+        {
+            recipe.ImagePath = newImagePath;
+        }
+
+        await SaveChangesOrDeleteFile(newImagePath);
+
+        if (recipe.ImagePath != oldImagePath)
+        {
+            _storage.Delete(oldImagePath);
+        }
 
         TempData["message"] = "Reteta a fost modificata";
         TempData["messageType"] = "alert-success";
@@ -237,6 +257,40 @@ public class RecipesController : Controller
             && !await db.Categories.AnyAsync(c => c.Id == model.CategoryId.Value))
         {
             ModelState.AddModelError(nameof(RecipeFormViewModel.CategoryId), "Categoria selectata nu exista");
+        }
+    }
+
+    private void ValidateImage(RecipeFormViewModel model)
+    {
+        if (model.ImageFile == null)
+        {
+            return;
+        }
+
+        var error = _storage.Validate(model.ImageFile, MediaType.Image);
+        if (error != null)
+        {
+            ModelState.AddModelError(nameof(RecipeFormViewModel.ImageFile), error);
+        }
+    }
+
+    private async Task<string?> SaveImage(RecipeFormViewModel model)
+    {
+        return model.ImageFile == null
+            ? null
+            : await _storage.SaveAsync(model.ImageFile, MediaType.Image);
+    }
+
+    private async Task SaveChangesOrDeleteFile(string? newFilePath)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            _storage.Delete(newFilePath);
+            throw;
         }
     }
 

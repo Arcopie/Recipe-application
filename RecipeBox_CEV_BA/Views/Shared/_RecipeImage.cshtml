@@ -1,0 +1,14 @@
+﻿@model (string? ImagePath, string Title)
+
+<div class="ratio ratio-16x9">
+    @if (!string.IsNullOrEmpty(Model.ImagePath))
+    {
+        <img src="@Model.ImagePath" alt="@Model.Title" class="object-fit-cover rounded" />
+    }
+    else
+    {
+        <div class="d-flex align-items-center justify-content-center bg-body-secondary text-body-secondary rounded">
+            Fara imagine
+        </div>
+    }
+</div>

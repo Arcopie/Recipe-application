@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using RecipeBox_CEV_BA.Validation;
@@ -31,6 +32,13 @@ public class RecipeFormViewModel
 
     [Required(ErrorMessage = "Categoria este obligatorie")]
     public int? CategoryId { get; set; }
+
+    public IFormFile? ImageFile { get; set; }
+
+    public bool RemoveImage { get; set; }
+
+    [BindNever]
+    public string? CurrentImagePath { get; set; }
 
     [ValidateNever]
     public IEnumerable<SelectListItem> Categories { get; set; } = Enumerable.Empty<SelectListItem>();

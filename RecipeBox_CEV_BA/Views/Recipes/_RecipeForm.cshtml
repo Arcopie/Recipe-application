@@ -43,3 +43,30 @@
         <span asp-validation-for="CategoryId" class="text-danger"></span>
     </div>
 </div>
+
+<div class="mb-3">
+    <label asp-for="ImageFile" class="form-label">Imagine (optional)</label>
+
+    @if (!string.IsNullOrEmpty(Model.CurrentImagePath))
+    {
+        <div class="mb-2" style="max-width: 320px;">
+            <partial name="_RecipeImage" model="(Model.CurrentImagePath, Model.Title)" />
+        </div>
+        <div class="form-check mb-2">
+            <input asp-for="RemoveImage" class="form-check-input" />
+            <label asp-for="RemoveImage" class="form-check-label">Sterge imaginea</label>
+        </div>
+    }
+
+    <input asp-for="ImageFile" class="form-control recipe-image-input"
+           accept=".jpg,.jpeg,.png,.gif,.webp" data-max-mb="10" />
+    <div class="form-text">JPG, PNG, GIF sau WEBP, maxim 10 MB.</div>
+    <span asp-validation-for="ImageFile" class="text-danger"></span>
+
+    <div class="recipe-image-preview mt-2 d-none" style="max-width: 320px;">
+        <div class="small text-body-secondary mb-1">Imaginea aleasa:</div>
+        <div class="ratio ratio-16x9">
+            <img alt="Previzualizare" class="object-fit-cover rounded" />
+        </div>
+    </div>
+</div>

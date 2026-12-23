@@ -66,10 +66,9 @@
                 </div>
             </div>
 
-            @if (!string.IsNullOrEmpty(Model.ImagePath))
-            {
-                <img src="@Model.ImagePath" alt="@Model.Title" class="img-fluid rounded mb-4" />
-            }
+            <div class="mb-4">
+                <partial name="_RecipeImage" model="(Model.ImagePath, Model.Title)" />
+            </div>
 
             <section class="mb-4">
                 <h4>Ingrediente</h4>
