@@ -71,29 +71,52 @@
     </div>
 </div>
 
-<div class="mb-3">
-    <label asp-for="VideoFile" class="form-label">Videoclip (optional)</label>
+<fieldset class="mb-3">
+    <legend class="form-label fs-6">Videoclip (optional)</legend>
 
-    @if (Model.CurrentVideoPath?.StartsWith('/') == true)
-    {
-        <div class="mb-2" style="max-width: 320px;">
-            <partial name="_RecipeVideo" model="Model.CurrentVideoPath" />
+    <div class="mb-2">
+        <div class="form-check form-check-inline">
+            <input asp-for="VideoSource" type="radio" value="None" id="videoSourceNone" class="form-check-input" />
+            <label for="videoSourceNone" class="form-check-label">Fara videoclip</label>
         </div>
-        <div class="form-check mb-2">
-            <input asp-for="RemoveVideo" class="form-check-input" />
-            <label asp-for="RemoveVideo" class="form-check-label">Sterge videoclipul</label>
+        <div class="form-check form-check-inline">
+            <input asp-for="VideoSource" type="radio" value="File" id="videoSourceFile" class="form-check-input" />
+            <label for="videoSourceFile" class="form-check-label">Fisier incarcat</label>
         </div>
-    }
-
-    <input asp-for="VideoFile" class="form-control recipe-media-input"
-           accept=".mp4,.webm" data-max-mb="50" data-preview="#videoPreview" />
-    <div class="form-text">MP4 sau WEBM, maxim 50 MB.</div>
-    <span asp-validation-for="VideoFile" class="text-danger"></span>
-
-    <div id="videoPreview" class="mt-2 d-none" style="max-width: 320px;">
-        <div class="small text-body-secondary mb-1">Videoclipul ales:</div>
-        <div class="ratio ratio-16x9">
-            <video controls preload="metadata" class="bg-black rounded"></video>
+        <div class="form-check form-check-inline">
+            <input asp-for="VideoSource" type="radio" value="Link" id="videoSourceLink" class="form-check-input" />
+            <label for="videoSourceLink" class="form-check-label">Link YouTube / Vimeo</label>
         </div>
     </div>
-</div>
+
+    <div data-video-source="File">
+        @if (!string.IsNullOrEmpty(Model.CurrentVideoPath))
+        {
+            <div class="mb-2" style="max-width: 320px;">
+                <partial name="_RecipeVideo" model="Model.CurrentVideoPath" />
+            </div>
+        }
+
+        <input asp-for="VideoFile" class="form-control recipe-media-input" aria-label="Fisier video"
+               accept=".mp4,.webm" data-max-mb="50" data-preview="#videoPreview"
+               data-required-message="@(string.IsNullOrEmpty(Model.CurrentVideoPath) ? "Alege un fisier video" : null)" />
+        <div class="form-text">MP4 sau WEBM, maxim 50 MB.</div>
+        <span asp-validation-for="VideoFile" class="text-danger"></span>
+
+        <div id="videoPreview" class="mt-2 d-none" style="max-width: 320px;">
+            <div class="small text-body-secondary mb-1">Videoclipul ales:</div>
+            <div class="ratio ratio-16x9">
+                <video controls preload="metadata" class="bg-black rounded"></video>
+            </div>
+        </div>
+    </div>
+
+    <div data-video-source="Link">
+        <input asp-for="VideoLink" type="text" inputmode="url" class="form-control" aria-label="Link video"
+               placeholder="https://www.youtube.com/watch?v=..."
+               data-preview-url="@Url.Action("VideoPreview", "Recipes")" />
+        <div class="form-text">Lipeste adresa videoclipului de pe YouTube sau Vimeo.</div>
+        <span asp-validation-for="VideoLink" class="text-danger"></span>
+        <div id="videoLinkPreview" class="mt-2" style="max-width: 320px;"></div>
+    </div>
+</fieldset>

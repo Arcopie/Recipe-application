@@ -18,6 +18,7 @@ namespace RecipeBox_CEV_BA.Controllers;
 public class RecipesController : Controller
 {
     private const long MaxRecipeRequestBytes = 64L * 1024 * 1024;
+    private const string InvalidVideoLinkMessage = "Link-ul trebuie sa fie catre un videoclip YouTube sau Vimeo";
 
     private readonly ApplicationDbContext db;
     private readonly UserManager<ApplicationUser> _userManager;
@@ -75,6 +76,7 @@ public class RecipesController : Controller
         }
 
         model.Description = _sanitizer.Sanitize(model.Description);
+        model.VideoUrl = VideoEmbedHelper.GetPlayableUrl(model.VideoUrl);
 
         return View(model);
     }
@@ -101,7 +103,7 @@ public class RecipesController : Controller
 
         await ValidateCategory(model);
         ValidateFile(model.ImageFile, MediaType.Image, nameof(RecipeFormViewModel.ImageFile));
-        ValidateFile(model.VideoFile, MediaType.Video, nameof(RecipeFormViewModel.VideoFile));
+        ValidateVideo(model, null);
 
         if (!ModelState.IsValid)
         {
@@ -156,9 +158,20 @@ public class RecipesController : Controller
             Servings = recipe.Servings,
             CategoryId = recipe.CategoryId,
             CurrentImagePath = recipe.ImagePath,
-            CurrentVideoPath = recipe.VideoUrl,
             Categories = await GetAllCategories()
         };
+
+        model.CurrentVideoPath = GetLocalVideoPath(recipe.VideoUrl);
+
+        if (model.CurrentVideoPath != null)
+        {
+            model.VideoSource = VideoSource.File;
+        }
+        else
+        {
+            model.VideoLink = VideoEmbedHelper.ToEmbedUrl(recipe.VideoUrl);
+            model.VideoSource = model.VideoLink == null ? VideoSource.None : VideoSource.Link;
+        }
 
         return View(model);
     }
@@ -185,13 +198,13 @@ public class RecipesController : Controller
         SanitizeDescription(model);
         await ValidateCategory(model);
         ValidateFile(model.ImageFile, MediaType.Image, nameof(RecipeFormViewModel.ImageFile));
-        ValidateFile(model.VideoFile, MediaType.Video, nameof(RecipeFormViewModel.VideoFile));
+        ValidateVideo(model, recipe.VideoUrl);
 
         if (!ModelState.IsValid)
         {
             model.Categories = await GetAllCategories();
             model.CurrentImagePath = recipe.ImagePath;
-            model.CurrentVideoPath = recipe.VideoUrl;
+            model.CurrentVideoPath = GetLocalVideoPath(recipe.VideoUrl);
             return View(model);
         }
 
@@ -239,6 +252,16 @@ public class RecipesController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    [Authorize]
+    public IActionResult VideoPreview(string? link)
+    {
+        var embedUrl = VideoEmbedHelper.ToEmbedUrl(link);
+
+        return embedUrl == null
+            ? BadRequest(InvalidVideoLinkMessage)
+            : PartialView("_RecipeVideo", embedUrl);
+    }
+
     private bool IsOwner(Recipe recipe)
     {
         var currentUserId = _userManager.GetUserId(User);
@@ -268,6 +291,35 @@ public class RecipesController : Controller
         }
     }
 
+    private void ValidateVideo(RecipeFormViewModel model, string? currentVideoUrl)
+    {
+        if (model.VideoSource == VideoSource.File)
+        {
+            if (model.VideoFile == null && !VideoEmbedHelper.IsLocalPath(currentVideoUrl))
+            {
+                ModelState.AddModelError(nameof(RecipeFormViewModel.VideoFile), "Alege un fisier video");
+            }
+
+            ValidateFile(model.VideoFile, MediaType.Video, nameof(RecipeFormViewModel.VideoFile));
+        }
+        else if (model.VideoSource == VideoSource.Link)
+        {
+            if (string.IsNullOrWhiteSpace(model.VideoLink))
+            {
+                ModelState.AddModelError(nameof(RecipeFormViewModel.VideoLink), "Adauga link-ul videoclipului");
+            }
+            else if (VideoEmbedHelper.ToEmbedUrl(model.VideoLink) == null)
+            {
+                ModelState.AddModelError(nameof(RecipeFormViewModel.VideoLink), InvalidVideoLinkMessage);
+            }
+        }
+    }
+
+    private static string? GetLocalVideoPath(string? videoUrl)
+    {
+        return VideoEmbedHelper.IsLocalPath(videoUrl) ? videoUrl : null;
+    }
+
     private async Task SaveRecipe(Recipe recipe, RecipeFormViewModel model)
     {
         var oldImagePath = recipe.ImagePath;
@@ -282,7 +334,7 @@ public class RecipesController : Controller
                 newImagePath = await _storage.SaveAsync(model.ImageFile, MediaType.Image);
             }
 
-            if (model.VideoFile != null)
+            if (model.VideoSource == VideoSource.File && model.VideoFile != null)
             {
                 newVideoPath = await _storage.SaveAsync(model.VideoFile, MediaType.Video);
             }
@@ -292,10 +344,12 @@ public class RecipesController : Controller
                 recipe.ImagePath = newImagePath;
             }
 
-            if (newVideoPath != null || model.RemoveVideo)
+            recipe.VideoUrl = model.VideoSource switch
             {
-                recipe.VideoUrl = newVideoPath;
-            }
+                VideoSource.File => newVideoPath ?? oldVideoPath,
+                VideoSource.Link => VideoEmbedHelper.ToEmbedUrl(model.VideoLink),
+                _ => null
+            };
 
             await db.SaveChangesAsync();
         }

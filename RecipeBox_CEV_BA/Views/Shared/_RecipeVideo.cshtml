@@ -1,7 +1,21 @@
 ﻿@model string
+@using RecipeBox_CEV_BA.Helpers
+
+@{
+    var embedUrl = VideoEmbedHelper.ToEmbedUrl(Model);
+}
 
 <div class="ratio ratio-16x9">
+    @if (VideoEmbedHelper.IsLocalPath(Model))
+    {
         <video src="@Model" controls preload="metadata" class="bg-black rounded">
             Browser-ul tau nu poate reda acest videoclip.
         </video>
+    }
+    else if (embedUrl != null)
+    {
+        <iframe src="@embedUrl" title="Videoclipul retetei" class="rounded" loading="lazy"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    }
 </div>

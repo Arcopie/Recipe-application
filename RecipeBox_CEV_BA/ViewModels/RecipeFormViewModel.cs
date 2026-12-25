@@ -40,9 +40,12 @@ public class RecipeFormViewModel
     [BindNever]
     public string? CurrentImagePath { get; set; }
 
+    public VideoSource VideoSource { get; set; }
+
     public IFormFile? VideoFile { get; set; }
 
-    public bool RemoveVideo { get; set; }
+    [StringLength(500, ErrorMessage = "Link-ul nu poate avea mai mult de 500 de caractere")]
+    public string? VideoLink { get; set; }
 
     [BindNever]
     public string? CurrentVideoPath { get; set; }

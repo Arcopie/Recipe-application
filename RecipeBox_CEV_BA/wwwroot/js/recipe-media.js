@@ -40,6 +40,11 @@
 
         if (hasValidator) {
             $input.rules('add', { recipeMedia: true });
+
+            var requiredMessage = $input.data('required-message');
+            if (requiredMessage) {
+                $input.rules('add', { required: true, messages: { required: requiredMessage } });
+            }
         }
 
         $input.on('change', function () {
@@ -72,6 +77,80 @@
     });
 
     var $form = $('.recipe-media-input').closest('form');
+    var $sources = $form.find('input[name="VideoSource"]');
+    var $sections = $form.find('[data-video-source]');
+    var $link = $form.find('#VideoLink');
+    var $linkPreview = $form.find('#videoLinkPreview');
+    var linkError = null;
+    var linkRequest = 0;
+    var linkTimer = null;
+
+    function validateLink() {
+        if ($form.data('validator')) {
+            $link.valid();
+        }
+    }
+
+    function updateLinkPreview() {
+        var link = $link.val().trim();
+        var request = ++linkRequest;
+
+        linkError = null;
+        $linkPreview.empty();
+
+        if (!link) {
+            return;
+        }
+
+        $.get($link.data('preview-url'), { link: link })
+            .done(function (html) {
+                if (request === linkRequest) {
+                    $linkPreview.html(html);
+                    validateLink();
+                }
+            })
+            .fail(function (xhr) {
+                if (request === linkRequest && xhr.status === 400) {
+                    linkError = xhr.responseText;
+                    validateLink();
+                }
+            });
+    }
+
+    function showVideoSource() {
+        var source = $sources.filter(':checked').val();
+
+        $sections.each(function () {
+            var active = $(this).data('video-source') === source;
+            $(this).toggleClass('d-none', !active).find('input').prop('disabled', !active);
+        });
+    }
+
+    if ($.validator && $form.data('validator')) {
+        $.validator.addMethod('videoLink', function () {
+            return linkError === null;
+        }, function () {
+            return linkError;
+        });
+
+        $link.rules('add', {
+            required: true,
+            videoLink: true,
+            messages: { required: 'Adauga link-ul videoclipului' }
+        });
+    }
+
+    $sources.on('change', showVideoSource);
+    $link.on('input', function () {
+        clearTimeout(linkTimer);
+        linkTimer = setTimeout(updateLinkPreview, 400);
+    });
+
+    showVideoSource();
+    if ($link.val()) {
+        updateLinkPreview();
+    }
+
     var $submit = $form.find('button[type="submit"]');
     var submitText = $submit.text();
 

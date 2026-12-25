@@ -84,7 +84,7 @@
                 </div>
             </section>
 
-            @if (Model.VideoUrl?.StartsWith('/') == true)
+            @if (!string.IsNullOrEmpty(Model.VideoUrl))
             {
                 <section class="mb-4">
                     <h4>Videoclip</h4>
