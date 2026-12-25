@@ -66,6 +66,7 @@ public class RecipesController : Controller
                     .OrderBy(name => name)
                     .ToList(),
                 VoteCount = r.Votes.Count(),
+                HasVoted = currentUserId != null && r.Votes.Any(v => v.UserId == currentUserId),
                 IsOwner = currentUserId != null && r.UserId == currentUserId
             })
             .FirstOrDefaultAsync();

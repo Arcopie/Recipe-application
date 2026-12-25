@@ -1,6 +1,36 @@
 ﻿@model RecipeBox_CEV_BA.ViewModels.RecipeDetailsViewModel
 
-<div class="d-flex align-items-center gap-2 my-4">
-    <span class="fs-5 text-danger">&hearts;</span>
-    <span>@Model.VoteCount @(Model.VoteCount == 1 ? "vot" : "voturi")</span>
+@{
+    var isLoggedIn = User.Identity?.IsAuthenticated == true;
+    var returnUrl = Url.Action("Details", "Recipes", new { id = Model.Id });
+    var loginUrl = Url.Page("/Account/Login", new { area = "Identity", returnUrl });
+    var voteText = Model.VoteCount == 1 ? "1 vot" : $"{Model.VoteCount} voturi";
+}
+
+<div class="my-4">
+    @if (Model.IsOwner)
+    {
+        <span class="text-danger fs-5" aria-hidden="true">&#9829;</span>
+        <span>@voteText</span>
+        <div class="small text-body-secondary">Nu iti poti vota propria reteta.</div>
+    }
+    else if (isLoggedIn)
+    {
+        <form asp-controller="Votes" asp-action="Toggle" asp-route-id="@Model.Id" method="post"
+              class="recipe-vote-form" data-login-url="@loginUrl">
+            <button type="submit" class="btn btn-outline-danger" aria-pressed="@(Model.HasVoted ? "true" : "false")"
+                    title="@(Model.HasVoted ? "Anuleaza votul" : "Voteaza reteta")">
+                <span class="vote-heart" aria-hidden="true">@(Model.HasVoted ? "\u2665" : "\u2661")</span>
+                <span class="vote-count">@voteText</span>
+            </button>
+            <div class="vote-error small text-danger mt-1" role="alert"></div>
+        </form>
+    }
+    else
+    {
+        <a href="@loginUrl" class="btn btn-outline-danger" title="Autentifica-te ca sa votezi">
+            <span aria-hidden="true">&#9825;</span>
+            <span>@voteText</span>
+        </a>
+    }
 </div>
