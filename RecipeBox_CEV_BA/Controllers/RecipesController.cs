@@ -17,6 +17,8 @@ namespace RecipeBox_CEV_BA.Controllers;
 
 public class RecipesController : Controller
 {
+    private const long MaxRecipeRequestBytes = 64L * 1024 * 1024;
+
     private readonly ApplicationDbContext db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IHtmlSanitizer _sanitizer;
@@ -91,20 +93,21 @@ public class RecipesController : Controller
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxRecipeRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRecipeRequestBytes)]
     public async Task<IActionResult> New(RecipeFormViewModel model)
     {
         SanitizeDescription(model);
 
         await ValidateCategory(model);
-        ValidateImage(model);
+        ValidateFile(model.ImageFile, MediaType.Image, nameof(RecipeFormViewModel.ImageFile));
+        ValidateFile(model.VideoFile, MediaType.Video, nameof(RecipeFormViewModel.VideoFile));
 
         if (!ModelState.IsValid)
         {
             model.Categories = await GetAllCategories();
             return View(model);
         }
-
-        var imagePath = await SaveImage(model);
 
         var recipe = new Recipe
         {
@@ -114,13 +117,12 @@ public class RecipesController : Controller
             PrepTimeMinutes = model.PrepTimeMinutes,
             Servings = model.Servings,
             CategoryId = model.CategoryId,
-            ImagePath = imagePath,
             UserId = _userManager.GetUserId(User),
             CreatedAt = DateTime.Now
         };
 
         db.Recipes.Add(recipe);
-        await SaveChangesOrDeleteFile(imagePath);
+        await SaveRecipe(recipe, model);
 
         TempData["message"] = "Reteta a fost adaugata";
         TempData["messageType"] = "alert-success";
@@ -154,6 +156,7 @@ public class RecipesController : Controller
             Servings = recipe.Servings,
             CategoryId = recipe.CategoryId,
             CurrentImagePath = recipe.ImagePath,
+            CurrentVideoPath = recipe.VideoUrl,
             Categories = await GetAllCategories()
         };
 
@@ -163,6 +166,8 @@ public class RecipesController : Controller
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxRecipeRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRecipeRequestBytes)]
     public async Task<IActionResult> Edit(int id, RecipeFormViewModel model)
     {
         var recipe = await db.Recipes.FirstOrDefaultAsync(r => r.Id == id);
@@ -179,12 +184,14 @@ public class RecipesController : Controller
 
         SanitizeDescription(model);
         await ValidateCategory(model);
-        ValidateImage(model);
+        ValidateFile(model.ImageFile, MediaType.Image, nameof(RecipeFormViewModel.ImageFile));
+        ValidateFile(model.VideoFile, MediaType.Video, nameof(RecipeFormViewModel.VideoFile));
 
         if (!ModelState.IsValid)
         {
             model.Categories = await GetAllCategories();
             model.CurrentImagePath = recipe.ImagePath;
+            model.CurrentVideoPath = recipe.VideoUrl;
             return View(model);
         }
 
@@ -195,20 +202,7 @@ public class RecipesController : Controller
         recipe.Servings = model.Servings;
         recipe.CategoryId = model.CategoryId;
 
-        var oldImagePath = recipe.ImagePath;
-        var newImagePath = await SaveImage(model);
-
-        if (newImagePath != null || model.RemoveImage)
-        {
-            recipe.ImagePath = newImagePath;
-        }
-
-        await SaveChangesOrDeleteFile(newImagePath);
-
-        if (recipe.ImagePath != oldImagePath)
-        {
-            _storage.Delete(oldImagePath);
-        }
+        await SaveRecipe(recipe, model);
 
         TempData["message"] = "Reteta a fost modificata";
         TempData["messageType"] = "alert-success";
@@ -260,37 +254,66 @@ public class RecipesController : Controller
         }
     }
 
-    private void ValidateImage(RecipeFormViewModel model)
+    private void ValidateFile(IFormFile? file, MediaType type, string key)
     {
-        if (model.ImageFile == null)
+        if (file == null)
         {
             return;
         }
 
-        var error = _storage.Validate(model.ImageFile, MediaType.Image);
+        var error = _storage.Validate(file, type);
         if (error != null)
         {
-            ModelState.AddModelError(nameof(RecipeFormViewModel.ImageFile), error);
+            ModelState.AddModelError(key, error);
         }
     }
 
-    private async Task<string?> SaveImage(RecipeFormViewModel model)
+    private async Task SaveRecipe(Recipe recipe, RecipeFormViewModel model)
     {
-        return model.ImageFile == null
-            ? null
-            : await _storage.SaveAsync(model.ImageFile, MediaType.Image);
-    }
+        var oldImagePath = recipe.ImagePath;
+        var oldVideoPath = recipe.VideoUrl;
+        string? newImagePath = null;
+        string? newVideoPath = null;
 
-    private async Task SaveChangesOrDeleteFile(string? newFilePath)
-    {
         try
         {
+            if (model.ImageFile != null)
+            {
+                newImagePath = await _storage.SaveAsync(model.ImageFile, MediaType.Image);
+            }
+
+            if (model.VideoFile != null)
+            {
+                newVideoPath = await _storage.SaveAsync(model.VideoFile, MediaType.Video);
+            }
+
+            if (newImagePath != null || model.RemoveImage)
+            {
+                recipe.ImagePath = newImagePath;
+            }
+
+            if (newVideoPath != null || model.RemoveVideo)
+            {
+                recipe.VideoUrl = newVideoPath;
+            }
+
             await db.SaveChangesAsync();
         }
         catch
         {
-            _storage.Delete(newFilePath);
+            _storage.Delete(newImagePath);
+            _storage.Delete(newVideoPath);
             throw;
+        }
+
+        if (recipe.ImagePath != oldImagePath)
+        {
+            _storage.Delete(oldImagePath);
+        }
+
+        if (recipe.VideoUrl != oldVideoPath)
+        {
+            _storage.Delete(oldVideoPath);
         }
     }
 

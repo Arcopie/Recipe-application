@@ -40,6 +40,13 @@ public class RecipeFormViewModel
     [BindNever]
     public string? CurrentImagePath { get; set; }
 
+    public IFormFile? VideoFile { get; set; }
+
+    public bool RemoveVideo { get; set; }
+
+    [BindNever]
+    public string? CurrentVideoPath { get; set; }
+
     [ValidateNever]
     public IEnumerable<SelectListItem> Categories { get; set; } = Enumerable.Empty<SelectListItem>();
 }

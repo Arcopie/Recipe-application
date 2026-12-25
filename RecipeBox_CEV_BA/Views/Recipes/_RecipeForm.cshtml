@@ -58,15 +58,42 @@
         </div>
     }
 
-    <input asp-for="ImageFile" class="form-control recipe-image-input"
-           accept=".jpg,.jpeg,.png,.gif,.webp" data-max-mb="10" />
+    <input asp-for="ImageFile" class="form-control recipe-media-input"
+           accept=".jpg,.jpeg,.png,.gif,.webp" data-max-mb="10" data-preview="#imagePreview" />
     <div class="form-text">JPG, PNG, GIF sau WEBP, maxim 10 MB.</div>
     <span asp-validation-for="ImageFile" class="text-danger"></span>
 
-    <div class="recipe-image-preview mt-2 d-none" style="max-width: 320px;">
+    <div id="imagePreview" class="mt-2 d-none" style="max-width: 320px;">
         <div class="small text-body-secondary mb-1">Imaginea aleasa:</div>
         <div class="ratio ratio-16x9">
             <img alt="Previzualizare" class="object-fit-cover rounded" />
+        </div>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="VideoFile" class="form-label">Videoclip (optional)</label>
+
+    @if (Model.CurrentVideoPath?.StartsWith('/') == true)
+    {
+        <div class="mb-2" style="max-width: 320px;">
+            <partial name="_RecipeVideo" model="Model.CurrentVideoPath" />
+        </div>
+        <div class="form-check mb-2">
+            <input asp-for="RemoveVideo" class="form-check-input" />
+            <label asp-for="RemoveVideo" class="form-check-label">Sterge videoclipul</label>
+        </div>
+    }
+
+    <input asp-for="VideoFile" class="form-control recipe-media-input"
+           accept=".mp4,.webm" data-max-mb="50" data-preview="#videoPreview" />
+    <div class="form-text">MP4 sau WEBM, maxim 50 MB.</div>
+    <span asp-validation-for="VideoFile" class="text-danger"></span>
+
+    <div id="videoPreview" class="mt-2 d-none" style="max-width: 320px;">
+        <div class="small text-body-secondary mb-1">Videoclipul ales:</div>
+        <div class="ratio ratio-16x9">
+            <video controls preload="metadata" class="bg-black rounded"></video>
         </div>
     </div>
 </div>
